@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tactical Comms & Ultra Real Arcade</title>
+    <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+        body { margin: 0; background: #020205; color: #00ffcc; font-family: 'Share Tech Mono', monospace; display: flex; flex-direction: column; height: 100vh; overflow: hidden; box-sizing: border-box; }
+        header { background: #080812; padding: 10px; text-align: center; border-bottom: 2px solid #00ffcc; font-size: 13px; letter-spacing: 1px; }
+        
+        .tabs { display: flex; background: #05050a; border-bottom: 1px solid #00ffcc44; }
+        .tab-btn { flex: 1; padding: 10px; background: none; border: none; color: #666; font-family: inherit; font-weight: bold; cursor: pointer; font-size: 12px; }
+        .tab-btn.active { color: #00ffcc; background: rgba(0,255,204,0.1); border-bottom: 2px solid #00ffcc; }
+
+        .container { flex: 1; display: none; flex-direction: column; padding: 10px; gap: 8px; max-width: 500px; margin: 0 auto; width: 100%; box-sizing: border-box; overflow-y: auto; }
+        .container.active { display: flex; }
+
+        .hud-panel { background: rgba(12, 12, 22, 0.95); border-radius: 8px; padding: 12px; border: 1px solid #00ffcc55; box-shadow: 0 0 15px rgba(0,255,204,0.1); }
+        input { width: 100%; padding: 10px; border-radius: 4px; border: 1px solid #00ffcc66; background: #000; color: #00ffcc; text-align: center; margin-bottom: 6px; box-sizing: border-box; font-family: inherit; }
+        button { width: 100%; padding: 10px; border-radius: 4px; border: none; font-weight: bold; cursor: pointer; font-family: inherit; }
+        .btn-cyber { background: #00ffcc; color: #000; }
+        .btn-danger { background: #ff0055; color: #fff; }
+        .btn-mic { background: #151520; color: #ff0055; height: 42px; margin-top: 6px; border: 2px solid #ff0055; border-radius: 6px; }
+        .btn-mic.active { background: #00ff66; color: #000; border: 2px solid #00ffcc; box-shadow: 0 0 10px #00ff6655; }
+
+        .video-container { flex: 1; position: relative; background: #000; border-radius: 8px; border: 2px solid #00ffcc88; overflow: hidden; min-height: 200px; }
+        video { width: 100%; height: 100%; object-fit: cover; }
+        #localVideo { position: absolute; bottom: 10px; right: 10px; width: 90px; height: 120px; border: 2px solid #ff0055; z-index: 20; border-radius: 6px; background: #111; }
+
+        .games-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; overflow-y: auto; max-height: 72vh; }
+        .game-card { background: #0d0d18; border: 1px solid #00ffcc44; border-radius: 6px; padding: 10px; text-align: center; cursor: pointer; transition: 0.2s; }
+        .game-card:hover { border-color: #00ffcc; background: rgba(0,255,204,0.08); transform: translateY(-2px); }
+        .game-card h4 { margin: 0 0 4px 0; color: #ffbb00; font-size: 12px; }
+        .game-card p { margin: 0; font-size: 9px; color: #888; }
+
+        #gameCanvasContainer { display: none; flex-direction: column; align-items: center; justify-content: center; height: 100%; }
+        canvas { background: #000; border: 2px solid #00ffcc; border-radius: 6px; max-width: 100%; box-shadow: 0 0 20px rgba(0,255,204,0.2); }
+
+        #incomingModal { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(2, 2, 5, 0.96); z-index: 100; flex-direction: column; justify-content: center; align-items: center; gap: 12px; }
+    </style>
+</head>
+<body>
+
+<header>⚡ TACTICAL & ULTRA ARCADE HUB ⚡</header>
+
+<div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('comms', this)">📡 ارتباط بیسیم امن</button>
+    <button class="tab-btn" onclick="switchTab('arcade', this)">🕹️ هاب بازی‌های فوق‌واقعی</button>
+</div>
+
+<!-- تب اول: ارتباطات بیسیم -->
+<div id="commsTab" class="container active">
+    <div class="hud-panel">
+        <input type="text" id="myCode" placeholder="کد ۱۰ رقمی فرکانس شما">
+        <button class="btn-cyber" onclick="initSystem()">روشن‌سازی فرکانس</button>
+        
+        <div id="callControlSection" style="display:none; margin-top: 8px;">
+            <input type="text" id="peerCode" placeholder="کد هدف جهت اتصال">
+            <button class="btn-danger" onclick="callPeer()">ارسال سیگنال تماس</button>
+        </div>
+
+        <button id="micBtn" class="btn-mic" onclick="toggleMic()" style="display:none;">🎙️ میکروفون: خاموش</button>
+        <div id="statusText" style="font-size: 11px; text-align: center; color: #ffbb00; margin-top: 6px;">[ سیستم آماده است ]</div>
+
+        <div id="incomingModal">
+            <h2 style="color: #ffbb00;">📞 سیگنال ورودی!</h2>
+            <div style="display: flex; gap: 10px; width: 100%; max-width: 285px;">
+                <button class="btn-cyber" onclick="acceptCall()">پاسخ</button>
+                <button class="btn-danger" onclick="rejectCall()">رد تماس</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="video-container">
+        <video id="remoteVideo" autoplay playsinline></video>
+        <video id="localVideo" autoplay playsinline muted></video>
+    </div>
+</div>
+
+<!-- تب دوم: بازی‌ها -->
+<div id="arcadeTab" class="container">
+    <div id="gameMenu">
+        <h3 style="text-align: center; margin: 4px 0 8px 0; color: #00ffcc; font-size: 13px;">انتخاب بازی فوق‌واقعی (Ultra-Real)</h3>
+        <div class="games-grid">
+            <div class="game-card" onclick="startTheGame(1)"><h4>⚽ فوتبال اولترا</h4><p>چمن واقعی و فیزیک پیشرفته</p></div>
+            <div class="game-card" onclick="startTheGame(2)"><h4>🚀 اکتشاف در جهان واقعی</h4><p>شبیه‌سازی مدار زمین و کهکشان</p></div>
+            <div class="game-card" onclick="startTheGame(3)"><h4>🛡️ نبرد زرهی تانک‌ها</h4><p>میدان نبرد خاک و دود</p></div>
+            <div class="game-card" onclick="startTheGame(4)"><h4>🏓 پینگ‌پنگ فیزیکی</h4><p>برخورد دقیق توپ و سرعت</p></div>
+            <div class="game-card" onclick="startTheGame(5)"><h4>🏎️ مسابقه در بزرگراه شب</h4><p>نورهای نئونی و سرعت بالا</p></div>
+            <div class="game-card" onclick="startTheGame(6)"><h4>🏒 هاکی روی یخ فانتزی</h4><p>لغزش و شلیک پرسرعت</p></div>
+            <div class="game-card" onclick="startTheGame(7)"><h4>⚔️ دوئل شوالیه‌ها</h4><p>مبارزه تن‌به‌تن تاکتیکال</p></div>
+            <div class="game-card" onclick="startTheGame(8)"><h4>🐍 مار نئونی پیشرفته</h4><p>محیط پرنور و ماتریکس</p></div>
+            <div class="game-card" onclick="startTheGame(9)"><h4>🎯 تک‌تیرانداز تاکتیکال</h4><p>هدف‌گیری با باد و فاصله</p></div>
+            <div class="game-card" onclick="startTheGame(10)"><h4>🕹️ دوز سایبرپانک</h4><p>جنگ استراتژی هوش</p></div>
+        </div>
+    </div>
+
+    <div id="gameCanvasContainer">
+        <div style="display: flex; justify-content: space-between; width: 100%; margin-bottom: 4px;">
+            <button class="btn-danger" style="width: auto; padding: 4px 8px; font-size: 10px;" onclick="backToMenu()">⬅️ بازگشت به منو</button>
+            <span id="currentGameTitle" style="color: #ffbb00; font-size: 11px; font-weight: bold;"></span>
+        </div>
+        <canvas id="canvas" width="320" height="370"></canvas>
+        <p style="font-size: 9px; color: #888; text-align: center; margin: 4px 0 0 0;">لمس صفحه برای هدایت و تعامل</p>
+    </div>
+</div>
+
+<script>
+    function switchTab(tabName, btn) {
+        document.querySelectorAll('.container').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabName === 'comms' ? 'commsTab' : 'arcadeTab').classList.add('active');
+        btn.classList.add('active');
+    }
+
+    let gameInterval = null;
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    const gameNames = [
+        "", "⚽ فوتبال اولترا", "🚀 اکتشاف در جهان واقعی", "🛡️ نبرد زرهی تانک‌ها", 
+        "🏓 پینگ‌پنگ فیزیکی", "🏎️ مسابقه در بزرگراه شب", "🏒 هاکی روی یخ فانتزی", 
+        "⚔️ دوئل شوالیه‌ها", "🐍 مار نئونی پیشرفته", "🎯 تک‌تیرانداز تاکتیکال", "🕹️ دوز سایبرپانک"
+    ];
+
+    let touchX = 160, touchY = 185;
+    canvas.addEventListener('touchmove', (e) => {
+        let rect = canvas.getBoundingClientRect();
+        touchX = e.touches[0].clientX - rect.left;
+        touchY = e.touches[0].clientY - rect.top;
+    });
+    canvas.addEventListener('mousemove', (e) => {
+        let rect = canvas.getBoundingClientRect();
+        touchX = e.clientX - rect.left;
+        touchY = e.clientY - rect.top;
+    });
+
+    function startTheGame(gameId) {
+        document.getElementById('gameMenu').style.display = 'none';
+        document.getElementById('gameCanvasContainer').style.display = 'flex';
+        document.getElementById('currentGameTitle').textContent = gameNames[gameId];
+
+        if(gameInterval) clearInterval(gameInterval);
+
+        // متغیرهای فیزیکی بازی‌ها
+        let p1Y = 150, p2Y = 150;
+        let ballX = 160, ballY = 185, ballVX = 3, ballVY = 2.5;
+        let stars = Array.from({length: 40}, () => ({x: Math.random()*320, y: Math.random()*370, size: Math.random()*2, speed: Math.random()*1.5 + 0.5}));
+        let spaceY = 185;
+
+        gameInterval = setInterval(() => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 1. فوتبال اولترا (با چمن واقعی دو رنگ و خطوط)
+        if(gameId === 1) {
+            ctx.fillStyle = '#0a3d16'; ctx.fillRect(0,0,320,370);
+            ctx.fillStyle = '#0d4f1d';
+            for(let i=0; i<370; i+=40) ctx.fillRect(0, i, 320, 20); // خطوط چمن
+            
+            // زمین و دروازه
+            ctx.strokeStyle = '#ffffff66'; ctx.lineWidth = 2;
+            ctx.strokeRect(20, 20, 280, 330);
+            ctx.beginPath(); ctx.arc(160, 185, 45, 0, Math.PI*2); ctx.stroke();
+            ctx.moveTo(20, 185); ctx.lineTo(300, 185); ctx.stroke();
+
+            ballX += ballVX; ballY += ballVY;
+            if(ballX <= 25 || ballX >= 295) ballVX *= -1;
+            if(ballY <= 25 || ballY >= 345) ballVY *= -1;
+
+            ctx.fillStyle = '#ff0055'; ctx.fillRect(25, touchY-30, 12, 60); // بازیکن
+            ctx.fillStyle = '#00ffcc'; ctx.fillRect(283, ballY-30, 12, 60); // ربات حریف
+
+            // توپ فوتبال با سایه
+            ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.arc(ballX+2, ballY+4, 8, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ballX, ballY, 8, 0, Math.PI*2); ctx.fill();
+
+        } 
+        // 2. اکتشاف در جهان واقعی (کهکشان و مدار زمین)
+        else if(gameId === 2) {
+            // پس‌زمینه فضا و ستاره‌ها
+            ctx.fillStyle = '#010108'; ctx.fillRect(0,0,320,370);
+            ctx.fillStyle = '#ffffff';
+            stars.forEach(s => {
+                s.y += s.speed; if(s.y > 370) s.y = 0;
+                ctx.fillRect(s.x, s.y, s.size, s.size);
+            });
+
+            // سیاره زمین در پس‌زمینه (واقعی)
+            let earthGrad = ctx.createRadialGradient(260, 80, 10, 260, 80, 50);
+            earthGrad.addColorStop(0, '#1e824c'); earthGrad.addColorStop(0.5, '#2980b9'); earthGrad.addColorStop(1, '#0c2461');
+            ctx.fillStyle = earthGrad; ctx.beginPath(); ctx.arc(260, 80, 50, 0, Math.PI*2); ctx.fill();
+
+            // فضاپیمای کاربر (با کنترل لمسی)
+            spaceY += (touchY - spaceY) * 0.1;
+            ctx.fillStyle = '#00ffcc';
+            ctx.beginPath();
+            ctx.moveTo(60, spaceY); ctx.lineTo(30, spaceY + 15); ctx.lineTo(30, spaceY - 15);
+            ctx.fill();
+
+            // موشک شلیک شده
+            ctx.fillStyle = '#ffbb00'; ctx.fillRect(70, spaceY - 2, 12, 4);
+
+        } 
+        // بقیه بازی‌ها (سایبرپانک پیشرفته)
+        else {
+            ctx.fillStyle = '#050510'; ctx.fillRect(0,0,320,370);
+            ctx.strokeStyle = '#00ffcc44'; ctx.strokeRect(10, 10, 300, 350);
+            
+            ballX += ballVX; ballY += ballVY;
+            if(ballX <= 20 || ballX >= 300) ballVX *= -1;
+            if(ballY <= 20 || ballY >= 350) ballVY *= -1;
+
+            ctx.fillStyle = '#ff0055'; ctx.fillRect(20, touchY-25, 12, 50);
+            ctx.fillStyle = '#00ffcc'; ctx.fillRect(288, ballY-25, 12, 50);
+            ctx.fillStyle = '#ffbb00'; ctx.beginPath(); ctx.arc(ballX, ballY, 7, 0, Math.PI*2); ctx.fill();
+        }
+
+        }, 1000 / 30);
+    }
+
+    function backToMenu() {
+        if(gameInterval) clearInterval(gameInterval);
+        document.getElementById('gameCanvasContainer').style.display = 'none';
+        document.getElementById('gameMenu').style.display = 'block';
+    }
+
+    // --- سیستم PeerJS ---
+    let peer = null, localStream = null, currentCall = null;
+    const statusText = document.getElementById('statusText');
+    const localVideo = document.getElementById('localVideo');
+    const remoteVideo = document.getElementById('remoteVideo');
+    const micBtn = document.getElementById('micBtn');
+
+    async function initSystem() {
+        const code = document.getElementById('myCode').value.trim();
+        if (!code) return alert("کد را وارد کن!");
+        try {
+            localStream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 }, audio: true });
+            localVideo.srcObject = localStream;
+            localStream.getAudioTracks()[0].enabled = false;
+        } catch (err) { alert("خطا: " + err.message); return; }
+
+        peer = new Peer(code, { config: { 'iceServers': [{ urls: 'stun:stun.l.google.com:19302' }] } });
+        peer.on('open', () => {
+            statusText.textContent = "[ فرکانس آنلاین و آماده اتصال 🟢 ]";
+            document.getElementById('callControlSection').style.display = 'block';
+            micBtn.style.display = 'block';
+        });
+        peer.on('call', (call) => { currentCall = call; document.getElementById('incomingModal').style.display = "flex"; });
+    }
+
+    function acceptCall() {
+        document.getElementById('incomingModal').style.display = "none";
+        currentCall.answer(localStream);
+        currentCall.on('stream', (stream) => { remoteVideo.srcObject = stream; remoteVideo.play(); });
+    }
+
+    function callPeer() {
+        const target = document.getElementById('peerCode').value.trim();
+        const call = peer.call(target, localStream);
+        currentCall = call;
+        call.on('stream', (stream) => { remoteVideo.srcObject = stream; remoteVideo.play(); });
+    }
+
+    function toggleMic() {
+        const track = localStream.getAudioTracks()[0];
+        track.enabled = !track.enabled;
+        micBtn.classList.toggle('active', track.enabled);
+        micBtn.textContent = track.enabled ? "🎙️ میکروفون: روشن" : "🎙️ میکروفون: خاموش";
+    }
+
+    function rejectCall() {
+        document.getElementById('incomingModal').style.display = "none";
+        if (currentCall) currentCall.close();
+    }
+</script>
+</body>
+</html>
