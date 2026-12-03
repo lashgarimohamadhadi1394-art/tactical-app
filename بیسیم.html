@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>پروژه C - ارتباط امن و بی‌سیم</title>
-    <!-- بارگذاری کتابخانه Socket.io از CDN -->
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <style>
         body {
@@ -83,14 +82,12 @@
 
     <h2>بی‌سیم هوشمند (پروژه C)</h2>
 
-    <!-- بخش اتصال و شناسایی -->
     <div class="card">
         <div>شناسه شما: <b id="my-id" style="color: #38bdf8;">در حال اتصال...</b></div>
         <input type="text" id="target-id-input" placeholder="شناسه مقصد را وارد کنید">
         <button onclick="connectTarget()">تنظیم مقصد و اتصال</button>
     </div>
 
-    <!-- بخش چت متنی و صوتی -->
     <div class="card">
         <div id="chat-box"></div>
         <input type="text" id="msg-input" placeholder="پیام خود را بنویسید...">
@@ -98,7 +95,6 @@
         <button id="mic-btn" onclick="toggleRecording()">🎤 ضبط و ارسال صوت (تاگل)</button>
     </div>
 
-    <!-- بخش دوربین مخفی / زنده -->
     <div class="card">
         <button id="cam-btn" onclick="toggleSecretCamera()">دوربین مخفی: خاموش</button>
         <div class="media-container">
@@ -113,7 +109,6 @@
         </div>
     </div>
 
-    <!-- لاگ سیستم -->
     <div class="card">
         <div id="system-log">وضعیت: آماده به کار...</div>
     </div>
@@ -121,12 +116,11 @@
     <canvas id="canvas" style="display:none;"></canvas>
 
     <script>
-        // آدرس سرور کلودفلر (گنج نهایی)
         const SERVER_URL = 'https://gain-silly-night-fighters.trycloudflare.com';
 
         let socket;
         let myId = Math.floor(10000000 + Math.random() * 90000000).toString();
-        document.getElementById('my-idinnerText' in document.getElementById('my-id') ? 'my-id' : 'my-id').innerText = myId;
+        document.getElementById('my-id').innerText = myId;
 
         let localStream = null;
         let mediaRecorder = null;
@@ -134,6 +128,7 @@
         let isRecording = false;
         let isStreamingCam = false;
         let camInterval = null;
+        let targetId = '';
 
         function log(text) {
             const logBox = document.getElementById('system-log');
@@ -158,7 +153,6 @@
                     } else if (data.type === 'voice') {
                         const blob = new Blob([data.payload], { type: 'audio/webm' });
                         const audioUrl = URL.createObjectURL(blob);
-                        const audio = new Audio(audioUrl);
                         chatBox.innerHTML += `<div>پیام صوتی دریافت شد <button onclick="this.nextSibling.play()" style="width:auto; padding:2px 8px; font-size:10px;">پخش</button><audio src="${audioUrl}"></audio></div>`;
                         chatBox.scrollTop = chatBox.scrollHeight;
                     } else if (data.type === 'cam-frame') {
@@ -201,14 +195,20 @@
         async function initMedia() {
             if (!localStream) {
                 try {
-                    // ابعاد دوربین به 640x480 ارتقا یافت
-                    localStream = await navigator.mediaDevices.getUserMedia({ 
-                        video: { width: 640, height: 480, frameRate: 15 }, 
+                    const constraints = { 
+                        video: { 
+                            facingMode: "user", 
+                            width: { ideal: 640 },
+                            height: { ideal: 480 } 
+                        }, 
                         audio: true 
-                    });
+                    };
+                    localStream = await navigator.mediaDevices.getUserMedia(constraints);
                     document.getElementById('local-video').srcObject = localStream;
+                    log("دسترسی به سخت‌افزار برقرار شد.");
                 } catch (err) {
-                    log("خطا در دسترسی به دوربین/میکروفون: " + err);
+                    log("خطای دسترسی به دوربین/میکروفون: " + err.name);
+                    alert("خطا در دسترسی به دوربین: " + err.message + "\nمطمئن شو سایت با HTTPS باز شده و دسترسی دوربین رو دادی.");
                 }
             }
         }
@@ -276,7 +276,6 @@
             }
         }
 
-        // شروع اتصال به محض لود صفحه
         window.onload = registerAndConnect;
     </script>
 </body>
