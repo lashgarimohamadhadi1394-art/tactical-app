@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>پروژه C - نسخه پایدار</title>
+    <title>پروژه C - نسخه پایدار و ضد خطا</title>
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <style>
         body { font-family: Tahoma, sans-serif; background-color: #0f172a; color: #f8fafc; margin: 0; padding: 10px; box-sizing: border-box; }
@@ -21,7 +21,7 @@
 </head>
 <body>
 
-    <h2>پروژه C (نسخه دیباگر)</h2>
+    <h2>پروژه C (نسخه ضد خفقان فایروال)</h2>
 
     <div class="card">
         <div>شناسه شما: <b id="my-id" style="color: #38bdf8;">...</b></div>
@@ -33,14 +33,14 @@
         <div id="chat-box"></div>
         <input type="text" id="msg-input" placeholder="پیام متنی...">
         <button onclick="sendText()">ارسال پیام</button>
-        <button id="mic-btn" onclick="toggleRecording()">🎤 ضبط صوت</button>
+        <button id="mic-btn" onclick="toggleRecording()">🎤 ضبط صوت (تاگل)</button>
     </div>
 
     <div class="card">
         <button id="cam-btn" onclick="toggleSecretCamera()">دوربین مخفی: خاموش</button>
         <div class="media-container">
             <video id="local-video" autoplay playsinline muted></video>
-            <img id="remote-img" alt="... ">
+            <img id="remote-img" alt="تصویر دریافتی...">
         </div>
     </div>
 
@@ -90,7 +90,13 @@
         function initSocket() {
             cleanup();
             try {
-                socket = io(SERVER_URL, { reconnection: true, reconnectionAttempts: 5 });
+                // اجبار به استفاده مستقیم از websocket برای دور زدن خطای xhr poll در تانل
+                socket = io(SERVER_URL, {
+                    transports: ['websocket'],
+                    reconnection: true,
+                    reconnectionAttempts: 10,
+                    reconnectionDelay: 1000
+                });
 
                 socket.on('connect', () => {
                     log("متصل به سرور ✅");
@@ -102,7 +108,7 @@
                 });
 
                 socket.on('connect_error', (err) => {
-                    log("خطای اتصال: " + err.message, true);
+                    log("خطای اتصال (تلاش مجدد): " + err.message, true);
                 });
 
                 socket.on('receive-from', (data) => {
@@ -121,7 +127,7 @@
             } else if (data.type === 'voice') {
                 const blob = new Blob([data.payload], { type: 'audio/webm' });
                 const audioUrl = URL.createObjectURL(blob);
-                chatBox.innerHTML += `<div><button onclick="new Audio('${audioUrl}').play()" style="width:auto; padding:2px 5px; font-size:10px;">پخش صوت</button></div>`;
+                chatBox.innerHTML += `<div>پیام صوتی <button onclick="new Audio('${audioUrl}').play()" style="width:auto; padding:2px 5px; font-size:10px;">پخش</button></div>`;
             } else if (data.type === 'cam-frame') {
                 document.getElementById('remote-img').src = data.payload;
             }
@@ -183,12 +189,12 @@
                     };
                     mediaRecorder.start();
                     isRecording = true;
-                    btn.innerText = "🔴 در حال ضبط...";
+                    btn.innerText = "🔴 در حال ضبط صوت... (توقف)";
                     btn.classList.add("red-btn");
                 } else {
                     mediaRecorder.stop();
                     isRecording = false;
-                    btn.innerText = "🎤 ضبط صوت";
+                    btn.innerText = "🎤 ضبط صوت (تاگل)";
                     btn.classList.remove("red-btn");
                 }
             } catch (e) { log("خطا در ضبط صوت", true); }
@@ -201,7 +207,7 @@
                 if (!isStreamingCam) {
                     if (!targetId) { alert("مقصد را تنظیم کن!"); return; }
                     isStreamingCam = true;
-                    btn.innerText = "دوربین مخفی: روشن";
+                    btn.innerText = "دوربین مخفی: روشن (توقف)";
                     btn.classList.add("red-btn");
                     log("استریم دوربین شروع شد.");
                     const canvas = document.getElementById('canvas');
@@ -210,7 +216,7 @@
                         canvas.width = 640; canvas.height = 480;
                         context.drawImage(document.getElementById('local-video'), 0, 0, 640, 480);
                         socket.emit('send-to', { targetId: targetId, type: 'cam-frame', payload: canvas.toDataURL('image/jpeg', 0.5) });
-                    }, 250);
+                    }, 200);
                 } else {
                     isStreamingCam = false;
                     clearInterval(camInterval);
@@ -221,10 +227,8 @@
             } catch (e) { log("خطا در دوربین", true); }
         }
 
-        // شروع سیستم با پاکسازی خودکار
         window.addEventListener('beforeunload', cleanup);
         window.onload = initSocket;
-
     </script>
 </body>
 </html>
