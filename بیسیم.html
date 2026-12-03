@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>پروژه C - نسخه پایدار و ضد خطا</title>
+    <title>پروژه C - ارتباط هوشمند</title>
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <style>
         body { font-family: Tahoma, sans-serif; background-color: #0f172a; color: #f8fafc; margin: 0; padding: 10px; box-sizing: border-box; }
@@ -21,7 +21,7 @@
 </head>
 <body>
 
-    <h2>پروژه C (نسخه ضد خفقان فایروال)</h2>
+    <h2>پروژه C (ارتباط پایدار)</h2>
 
     <div class="card">
         <div>شناسه شما: <b id="my-id" style="color: #38bdf8;">...</b></div>
@@ -71,36 +71,32 @@
             const color = isError ? '#f87171' : '#94a3b8';
             logBox.innerHTML += `<div style="color: ${color}">[${time}] ${text}</div>`;
             logBox.scrollTop = logBox.scrollHeight;
-            console.log(`[${time}] ${text}`);
         }
 
         function cleanup() {
-            log("در حال پاکسازی منابع قبلی...");
-            if (socket) {
-                socket.disconnect();
-                socket = null;
-            }
+            if (socket) { socket.disconnect(); socket = null; }
             if (camInterval) clearInterval(camInterval);
             if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
-            if (localStream) {
-                localStream.getTracks().forEach(track => track.stop());
-            }
+            if (localStream) localStream.getTracks().forEach(track => track.stop());
         }
 
         function initSocket() {
             cleanup();
             try {
-                // اجبار به استفاده مستقیم از websocket برای دور زدن خطای xhr poll در تانل
+                // حالت استاندارد و خودکار برای عبور از فایروال‌ها
                 socket = io(SERVER_URL, {
-                    transports: ['websocket'],
                     reconnection: true,
-                    reconnectionAttempts: 10,
+                    reconnectionAttempts: 15,
                     reconnectionDelay: 1000
                 });
 
                 socket.on('connect', () => {
-                    log("متصل به سرور ✅");
+                    log("متصل به سرور ✅ (پروتکل: " + socket.io.engine.transport.name + ")");
                     socket.emit('register-id', myId);
+                });
+
+                socket.io.engine.on('upgrade', (transport) => {
+                    log("ارتقای پروتکل به: " + transport.name);
                 });
 
                 socket.on('disconnect', (reason) => {
@@ -108,7 +104,7 @@
                 });
 
                 socket.on('connect_error', (err) => {
-                    log("خطای اتصال (تلاش مجدد): " + err.message, true);
+                    log("خطای اتصال: " + err.message, true);
                 });
 
                 socket.on('receive-from', (data) => {
@@ -116,7 +112,7 @@
                 });
 
             } catch (e) {
-                log("خطای بحرانی در Socket: " + e.message, true);
+                log("خطای بحرانی: " + e.message, true);
             }
         }
 
@@ -136,19 +132,16 @@
 
         async function initMedia() {
             if (!localStream) {
-                log("در حال درخواست دسترسی به دوربین/میکروفون...");
                 try {
-                    const constraints = { 
+                    localStream = await navigator.mediaDevices.getUserMedia({ 
                         video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, 
                         audio: true 
-                    };
-                    localStream = await navigator.mediaDevices.getUserMedia(constraints);
+                    });
                     document.getElementById('local-video').srcObject = localStream;
                     log("سخت‌افزار فعال شد.");
                 } catch (err) {
                     log("خطای سخت‌افزار: " + err.name, true);
-                    alert("خطای دسترسی: " + err.message);
-                    throw err;
+                    alert("خطای دسترسی دوربین: " + err.message);
                 }
             }
         }
