@@ -3,122 +3,57 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>پروژه C - ارتباط امن و بی‌سیم</title>
+    <title>پروژه C - نسخه پایدار</title>
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <style>
-        body {
-            font-family: Tahoma, sans-serif;
-            background-color: #0f172a;
-            color: #f8fafc;
-            margin: 0;
-            padding: 10px;
-            box-sizing: border-box;
-        }
+        body { font-family: Tahoma, sans-serif; background-color: #0f172a; color: #f8fafc; margin: 0; padding: 10px; box-sizing: border-box; }
         h2 { text-align: center; color: #38bdf8; font-size: 1.2rem; margin-bottom: 10px; }
-        .card {
-            background: #1e293b;
-            border-radius: 8px;
-            padding: 10px;
-            margin-bottom: 10px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-        }
-        input, button {
-            width: 100%;
-            padding: 10px;
-            margin-top: 5px;
-            margin-bottom: 5px;
-            border-radius: 6px;
-            border: 1px solid #475569;
-            background: #0f172a;
-            color: white;
-            box-sizing: border-box;
-            font-size: 14px;
-        }
-        button {
-            background: #0284c7;
-            border: none;
-            font-weight: bold;
-            cursor: pointer;
-        }
+        .card { background: #1e293b; border-radius: 8px; padding: 10px; margin-bottom: 10px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        input, button { width: 100%; padding: 10px; margin-top: 5px; margin-bottom: 5px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; box-sizing: border-box; font-size: 14px; }
+        button { background: #0284c7; border: none; font-weight: bold; cursor: pointer; }
         button:active { background: #0369a1; }
         .red-btn { background: #dc2626 !important; }
-        .red-btn:active { background: #b91c1c !important; }
-        #chat-box {
-            height: 120px;
-            overflow-y: auto;
-            background: #090d16;
-            padding: 8px;
-            border-radius: 4px;
-            font-size: 12px;
-            margin-bottom: 5px;
-            border: 1px solid #334155;
-        }
-        .media-container {
-            display: flex;
-            justify-content: space-between;
-            gap: 5px;
-            margin-top: 5px;
-        }
-        video, img {
-            width: 48%;
-            height: 130px;
-            background: black;
-            border-radius: 4px;
-            object-fit: cover;
-            border: 1px solid #475569;
-        }
-        #system-log {
-            font-size: 11px;
-            color: #94a3b8;
-            background: #020617;
-            padding: 5px;
-            border-radius: 4px;
-            max-height: 50px;
-            overflow-y: auto;
-        }
+        #chat-box { height: 120px; overflow-y: auto; background: #090d16; padding: 8px; border-radius: 4px; font-size: 12px; margin-bottom: 5px; border: 1px solid #334155; }
+        .media-container { display: flex; justify-content: space-between; gap: 5px; margin-top: 5px; }
+        video, img { width: 48%; height: 130px; background: black; border-radius: 4px; object-fit: cover; border: 1px solid #475569; }
+        #system-log { font-size: 11px; color: #94a3b8; background: #020617; padding: 5px; border-radius: 4px; max-height: 100px; overflow-y: auto; border-left: 3px solid #38bdf8; }
     </style>
 </head>
 <body>
 
-    <h2>بی‌سیم هوشمند (پروژه C)</h2>
+    <h2>پروژه C (نسخه دیباگر)</h2>
 
     <div class="card">
-        <div>شناسه شما: <b id="my-id" style="color: #38bdf8;">در حال اتصال...</b></div>
-        <input type="text" id="target-id-input" placeholder="شناسه مقصد را وارد کنید">
-        <button onclick="connectTarget()">تنظیم مقصد و اتصال</button>
+        <div>شناسه شما: <b id="my-id" style="color: #38bdf8;">...</b></div>
+        <input type="text" id="target-id-input" placeholder="شناسه مقصد">
+        <button onclick="connectTarget()">تنظیم مقصد</button>
     </div>
 
     <div class="card">
         <div id="chat-box"></div>
-        <input type="text" id="msg-input" placeholder="پیام خود را بنویسید...">
-        <button onclick="sendText()">ارسال پیام متنی</button>
-        <button id="mic-btn" onclick="toggleRecording()">🎤 ضبط و ارسال صوت (تاگل)</button>
+        <input type="text" id="msg-input" placeholder="پیام متنی...">
+        <button onclick="sendText()">ارسال پیام</button>
+        <button id="mic-btn" onclick="toggleRecording()">🎤 ضبط صوت</button>
     </div>
 
     <div class="card">
         <button id="cam-btn" onclick="toggleSecretCamera()">دوربین مخفی: خاموش</button>
         <div class="media-container">
-            <div>
-                <div style="font-size:10px; margin-bottom:2px;">تصویر شما:</div>
-                <video id="local-video" autoplay playsinline muted></video>
-            </div>
-            <div>
-                <div style="font-size:10px; margin-bottom:2px;">تصویر دریافتی:</div>
-                <img id="remote-img" alt="منتظر تصویر...">
-            </div>
+            <video id="local-video" autoplay playsinline muted></video>
+            <img id="remote-img" alt="... ">
         </div>
     </div>
 
     <div class="card">
-        <div id="system-log">وضعیت: آماده به کار...</div>
+        <div style="font-size: 10px; margin-bottom: 3px; color: #38bdf8;">دیباگر سیستم:</div>
+        <div id="system-log">در حال راه‌اندازی...</div>
     </div>
 
     <canvas id="canvas" style="display:none;"></canvas>
 
     <script>
         const SERVER_URL = 'https://gain-silly-night-fighters.trycloudflare.com';
-
-        let socket;
+        let socket = null;
         let myId = Math.floor(10000000 + Math.random() * 90000000).toString();
         document.getElementById('my-id').innerText = myId;
 
@@ -130,153 +65,166 @@
         let camInterval = null;
         let targetId = '';
 
-        function log(text) {
+        function log(text, isError = false) {
             const logBox = document.getElementById('system-log');
-            logBox.innerHTML += `<div>> ${text}</div>`;
+            const time = new Date().toLocaleTimeString('fa-IR', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const color = isError ? '#f87171' : '#94a3b8';
+            logBox.innerHTML += `<div style="color: ${color}">[${time}] ${text}</div>`;
             logBox.scrollTop = logBox.scrollHeight;
+            console.log(`[${time}] ${text}`);
         }
 
-        function registerAndConnect() {
+        function cleanup() {
+            log("در حال پاکسازی منابع قبلی...");
+            if (socket) {
+                socket.disconnect();
+                socket = null;
+            }
+            if (camInterval) clearInterval(camInterval);
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+            if (localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+            }
+        }
+
+        function initSocket() {
+            cleanup();
             try {
-                socket = io(SERVER_URL);
+                socket = io(SERVER_URL, { reconnection: true, reconnectionAttempts: 5 });
 
                 socket.on('connect', () => {
-                    log("به سرور متصل شد.");
+                    log("متصل به سرور ✅");
                     socket.emit('register-id', myId);
                 });
 
-                socket.on('receive-from', (data) => {
-                    const chatBox = document.getElementById('chat-box');
-                    if (data.type === 'text') {
-                        chatBox.innerHTML += `<div style="color: #38bdf8;">مخابره: ${data.payload}</div>`;
-                        chatBox.scrollTop = chatBox.scrollHeight;
-                    } else if (data.type === 'voice') {
-                        const blob = new Blob([data.payload], { type: 'audio/webm' });
-                        const audioUrl = URL.createObjectURL(blob);
-                        chatBox.innerHTML += `<div>پیام صوتی دریافت شد <button onclick="this.nextSibling.play()" style="width:auto; padding:2px 8px; font-size:10px;">پخش</button><audio src="${audioUrl}"></audio></div>`;
-                        chatBox.scrollTop = chatBox.scrollHeight;
-                    } else if (data.type === 'cam-frame') {
-                        document.getElementById('remote-img').src = data.payload;
-                    }
+                socket.on('disconnect', (reason) => {
+                    log("قطع اتصال از سرور: " + reason, true);
                 });
 
-                socket.on('error-msg', (msg) => {
-                    log("خطای سرور: " + msg);
+                socket.on('connect_error', (err) => {
+                    log("خطای اتصال: " + err.message, true);
+                });
+
+                socket.on('receive-from', (data) => {
+                    handleIncomingData(data);
                 });
 
             } catch (e) {
-                log("خطا در اتصال: " + e.message);
+                log("خطای بحرانی در Socket: " + e.message, true);
+            }
+        }
+
+        function handleIncomingData(data) {
+            const chatBox = document.getElementById('chat-box');
+            if (data.type === 'text') {
+                chatBox.innerHTML += `<div style="color: #38bdf8;">مخابره: ${data.payload}</div>`;
+            } else if (data.type === 'voice') {
+                const blob = new Blob([data.payload], { type: 'audio/webm' });
+                const audioUrl = URL.createObjectURL(blob);
+                chatBox.innerHTML += `<div><button onclick="new Audio('${audioUrl}').play()" style="width:auto; padding:2px 5px; font-size:10px;">پخش صوت</button></div>`;
+            } else if (data.type === 'cam-frame') {
+                document.getElementById('remote-img').src = data.payload;
+            }
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        async function initMedia() {
+            if (!localStream) {
+                log("در حال درخواست دسترسی به دوربین/میکروفون...");
+                try {
+                    const constraints = { 
+                        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, 
+                        audio: true 
+                    };
+                    localStream = await navigator.mediaDevices.getUserMedia(constraints);
+                    document.getElementById('local-video').srcObject = localStream;
+                    log("سخت‌افزار فعال شد.");
+                } catch (err) {
+                    log("خطای سخت‌افزار: " + err.name, true);
+                    alert("خطای دسترسی: " + err.message);
+                    throw err;
+                }
             }
         }
 
         function connectTarget() {
             targetId = document.getElementById('target-id-input').value.trim();
-            if (targetId) {
-                log("مقصد تنظیم شد روی: " + targetId);
-            } else {
-                alert("لطفاً شناسه مقصد را وارد کنید!");
-            }
+            if (targetId) log("مقصد تنظیم شد: " + targetId);
+            else alert("شناسه را وارد کن!");
         }
 
         function sendText() {
             const msgInput = document.getElementById('msg-input');
             const text = msgInput.value.trim();
-            if (!text || !targetId) {
-                alert("مقصد یا متن پیام خالی است!");
-                return;
-            }
-            socket.emit('send-to', { targetId: targetId, type: 'text', payload: text });
-            const chatBox = document.getElementById('chat-box');
-            chatBox.innerHTML += `<div style="color: #4ade80;">شما: ${text}</div>`;
-            chatBox.scrollTop = chatBox.scrollHeight;
-            msgInput.value = '';
-        }
-
-        async function initMedia() {
-            if (!localStream) {
-                try {
-                    const constraints = { 
-                        video: { 
-                            facingMode: "user", 
-                            width: { ideal: 640 },
-                            height: { ideal: 480 } 
-                        }, 
-                        audio: true 
-                    };
-                    localStream = await navigator.mediaDevices.getUserMedia(constraints);
-                    document.getElementById('local-video').srcObject = localStream;
-                    log("دسترسی به سخت‌افزار برقرار شد.");
-                } catch (err) {
-                    log("خطای دسترسی به دوربین/میکروفون: " + err.name);
-                    alert("خطا در دسترسی به دوربین: " + err.message + "\nمطمئن شو سایت با HTTPS باز شده و دسترسی دوربین رو دادی.");
-                }
+            if (socket && targetId && text) {
+                socket.emit('send-to', { targetId: targetId, type: 'text', payload: text });
+                document.getElementById('chat-box').innerHTML += `<div style="color: #4ade80;">شما: ${text}</div>`;
+                msgInput.value = '';
+            } else {
+                log("خطا: مقصد یا متن خالی است", true);
             }
         }
 
         async function toggleRecording() {
-            await initMedia();
-            const btn = document.getElementById('mic-btn');
-            if (!isRecording) {
-                audioChunks = [];
-                mediaRecorder = new MediaRecorder(localStream);
-                mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
-                mediaRecorder.onstop = async () => {
-                    if (!targetId) {
-                        alert("مقصد مشخص نشده است!");
-                        return;
-                    }
-                    const blob = new Blob(audioChunks, { type: 'audio/webm' });
-                    const buffer = await blob.arrayBuffer();
-                    socket.emit('send-to', { targetId: targetId, type: 'voice', payload: buffer });
-                    log("پیام صوتی ارسال شد.");
-                };
-                mediaRecorder.start();
-                isRecording = true;
-                btn.innerText = "🔴 در حال ضبط صوت... (توقف)";
-                btn.classList.add("red-btn");
-            } else {
-                mediaRecorder.stop();
-                isRecording = false;
-                btn.innerText = "🎤 ضبط و ارسال صوت (تاگل)";
-                btn.classList.remove("red-btn");
-            }
+            try {
+                await initMedia();
+                const btn = document.getElementById('mic-btn');
+                if (!isRecording) {
+                    audioChunks = [];
+                    mediaRecorder = new MediaRecorder(localStream);
+                    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                    mediaRecorder.onstop = async () => {
+                        if (targetId && audioChunks.length > 0) {
+                            const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                            const buffer = await blob.arrayBuffer();
+                            socket.emit('send-to', { targetId: targetId, type: 'voice', payload: buffer });
+                            log("صوت ارسال شد.");
+                        }
+                    };
+                    mediaRecorder.start();
+                    isRecording = true;
+                    btn.innerText = "🔴 در حال ضبط...";
+                    btn.classList.add("red-btn");
+                } else {
+                    mediaRecorder.stop();
+                    isRecording = false;
+                    btn.innerText = "🎤 ضبط صوت";
+                    btn.classList.remove("red-btn");
+                }
+            } catch (e) { log("خطا در ضبط صوت", true); }
         }
 
         async function toggleSecretCamera() {
-            await initMedia();
-            const btn = document.getElementById('cam-btn');
-            const video = document.getElementById('local-video');
-            const canvas = document.getElementById('canvas');
-            const context = canvas.getContext('2d');
-
-            if (!isStreamingCam) {
-                if (!targetId) {
-                    alert("لطفاً ابتدا شناسه مقصد را وارد و تنظیم کنید!");
-                    return;
+            try {
+                await initMedia();
+                const btn = document.getElementById('cam-btn');
+                if (!isStreamingCam) {
+                    if (!targetId) { alert("مقصد را تنظیم کن!"); return; }
+                    isStreamingCam = true;
+                    btn.innerText = "دوربین مخفی: روشن";
+                    btn.classList.add("red-btn");
+                    log("استریم دوربین شروع شد.");
+                    const canvas = document.getElementById('canvas');
+                    const context = canvas.getContext('2d');
+                    camInterval = setInterval(() => {
+                        canvas.width = 640; canvas.height = 480;
+                        context.drawImage(document.getElementById('local-video'), 0, 0, 640, 480);
+                        socket.emit('send-to', { targetId: targetId, type: 'cam-frame', payload: canvas.toDataURL('image/jpeg', 0.5) });
+                    }, 250);
+                } else {
+                    isStreamingCam = false;
+                    clearInterval(camInterval);
+                    btn.innerText = "دوربین مخفی: خاموش";
+                    btn.classList.remove("red-btn");
+                    log("استریم دوربین متوقف شد.");
                 }
-                isStreamingCam = true;
-                btn.innerText = "دوربین مخفی: روشن (توقف)";
-                btn.classList.add("red-btn");
-                log("ارسال دوربین مخفی آغاز شد.");
-
-                camInterval = setInterval(() => {
-                    canvas.width = 640;
-                    canvas.height = 480;
-                    context.drawImage(video, 0, 0, 640, 480);
-                    const frameData = canvas.toDataURL('image/jpeg', 0.5);
-                    socket.emit('send-to', { targetId: targetId, type: 'cam-frame', payload: frameData });
-                }, 200);
-
-            } else {
-                clearInterval(camInterval);
-                isStreamingCam = false;
-                btn.innerText = "دوربین مخفی: خاموش";
-                btn.classList.remove("red-btn");
-                log("ارسال دوربین مخفی متوقف شد.");
-            }
+            } catch (e) { log("خطا در دوربین", true); }
         }
 
-        window.onload = registerAndConnect;
+        // شروع سیستم با پاکسازی خودکار
+        window.addEventListener('beforeunload', cleanup);
+        window.onload = initSocket;
+
     </script>
 </body>
 </html>
