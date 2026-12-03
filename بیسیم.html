@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>سیستم ارتباط تاکتیکال - پروژه C</title>
+    <title>پروژه C - نسخه No-Google</title>
     <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
     <style>
         :root {
@@ -51,7 +51,7 @@
             border: 1px solid var(--border-color); border-radius: 4px; object-fit: cover;
         }
         #logs {
-            font-size: 0.75rem; height: 90px; overflow-y: auto;
+            font-size: 0.75rem; height: 100px; overflow-y: auto;
             background: #010409; padding: 8px;
             border: 1px solid var(--border-color); border-radius: 4px; color: #8b949e;
         }
@@ -59,7 +59,7 @@
 </head>
 <body>
 
-    <h2>⚡ پروژه C - ارتباط تاکتیکال</h2>
+    <h2>📡 پروژه C - پروتکل Cloudflare Relay</h2>
 
     <div class="container">
         <div id="my-id" class="status">شناسه شما: در حال اتصال...</div>
@@ -79,7 +79,7 @@
     </div>
 
     <div class="container">
-        <div style="font-size: 0.8rem; margin-bottom: 3px;">لاگ‌های سیستم:</div>
+        <div style="font-size: 0.8rem; margin-bottom: 3px;">لاگ‌های فنی:</div>
         <div id="logs"></div>
     </div>
 
@@ -101,106 +101,94 @@
     }
 
     const myId = generate10DigitId();
-    log(`شناسه ساخته شد: ${myId}`);
+    log(`شناسه یکتا: ${myId}`);
 
-    // راه‌اندازی Peer با سرورهای قدرتمند STUN برای عبور از فایروال
+    // تنظیمات بدون استفاده از سرورهای گوگل
+    const rtcConfig = {
+        'iceServers': [
+            // STUN سرورهای سریع و غیر گوگلی
+            { urls: 'stun:stun.cloudflare.com:3478' },
+            { urls: 'stun:stun.akamaitech.com:3478' },
+            
+            // TURN سرور برای عبور از فایروال‌ها
+            {
+                urls: 'turn:openrelay.metered.ca:80',
+                username: 'openrelayproject',
+                credential: 'openrelayproject'
+            },
+            {
+                urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+                username: 'openrelayproject',
+                credential: 'openrelayproject'
+            }
+        ],
+        'iceTransportPolicy': 'all',
+        'iceCandidatePoolSize': 10
+    };
+
     peer = new Peer(myId, {
-        config: {
-            'iceServers': [
-                { urls: 'stun:stun.l.google.com:19302' },
-                { urls: 'stun:stun1.l.google.com:19302' },
-                { urls: 'stun:stun2.l.google.com:19302' }
-            ]
-        }
+        config: rtcConfig,
+        debug: 1
     });
 
     peer.on('open', (id) => {
         document.getElementById('my-id').innerText = `کد شما: ${id}`;
-        log(`متصل به سرور. کد آماده است.`);
+        log('شبکه امن برقرار شد.');
     });
 
-    peer.on('error', (err) => {
-        log(`خطای شبکه: ${err.type}`);
-    });
+    peer.on('error', (err) => log(`خطا: ${err.type}`));
 
-    // دریافت دسترسی دوربین و میکروفون
     initMedia();
     async function initMedia() {
         try {
             localStream = await navigator.mediaDevices.getUserMedia({
-                video: { width: 320, height: 240, frameRate: 15 },
-                audio: true
+                video: { width: 320, height: 240, frameRate: 12 },
+                audio: { echoCancellation: true }
             });
             document.getElementById('local-video').srcObject = localStream;
-            log('دوربین و میکروفون فعال شدند.');
+            log('مدیا آماده است.');
         } catch (err) {
             log(`خطای مدیا: ${err.message}`);
         }
     }
 
     peer.on('call', (call) => {
-        log(`تماس ورودی...`);
-        if(confirm("تماس تاکتیکال ورودی! پاسخ می‌دهید؟")) {
+        if(confirm("تماس ورودی! پاسخ می‌دهید؟")) {
             currentCall = call;
             call.answer(localStream);
-            setupCallEvents(call);
-        } else {
-            call.close();
-            log('تماس رد شد.');
+            setupCall(call);
         }
     });
 
     function connectToPeer() {
         const targetId = document.getElementById('target-id').value.trim();
-        if(!targetId) {
-            alert('لطفاً کد ۱۰ رقمی را وارد کنید.');
-            return;
-        }
-        log(`در حال تماس با ${targetId}...`);
         const call = peer.call(targetId, localStream);
-        if(!call) {
-            log('خطا در برقراری تماس.');
-            return;
-        }
         currentCall = call;
-        setupCallEvents(call);
+        setupCall(call);
     }
 
-    function setupCallEvents(call) {
+    function setupCall(call) {
         call.on('stream', (remoteStream) => {
-            log('ارتباط صوتی و تصویری برقرار شد!');
+            log('اتصال موفق.');
             document.getElementById('remote-video').srcObject = remoteStream;
         });
-
-        call.on('close', () => {
-            log('تماس قطع شد.');
-            document.getElementById('remote-video').srcObject = null;
-        });
-
-        call.on('error', (err) => {
-            log(`خطای مکالمه: ${err}`);
-        });
+        call.on('close', () => log('قطع شد.'));
     }
 
     function toggleMic() {
         if (!localStream) return;
         micEnabled = !micEnabled;
         localStream.getAudioTracks()[0].enabled = micEnabled;
-        const btn = document.getElementById('mic-btn');
-        btn.innerText = `میکروفون: ${micEnabled ? 'روشن' : 'خاموش'}`;
-        btn.className = micEnabled ? 'btn-green' : 'btn-red';
+        document.getElementById('mic-btn').innerText = `میکروفون: ${micEnabled ? 'روشن' : 'خاموش'}`;
     }
 
     function toggleCam() {
         if (!localStream) return;
         camEnabled = !camEnabled;
         localStream.getVideoTracks()[0].enabled = camEnabled;
-        const btn = document.getElementById('cam-btn');
-        btn.innerText = `دوربین: ${camEnabled ? 'روشن' : 'خاموش'}`;
-        btn.className = camEnabled ? 'btn-green' : 'btn-red';
+        document.getElementById('cam-btn').innerText = `دوربین: ${camEnabled ? 'روشن' : 'خاموش'}`;
     }
 </script>
 
 </body>
 </html>
-
