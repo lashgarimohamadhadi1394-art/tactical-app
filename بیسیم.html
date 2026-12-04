@@ -3,167 +3,200 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Wireless Pro - Secure Connect</title>
+    <title>Wireless Pro - Hotspot Connect</title>
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <style>
-        body { font-family: sans-serif; background: #1a1a1a; color: white; text-align: center; margin: 0; overflow: hidden; }
-        #setup-screen, #chat-screen, #wait-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; }
-        #chat-screen, #wait-screen { display: none; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0f0f0f; color: white; text-align: center; margin: 0; overflow: hidden; }
+        #setup-screen, #chat-screen, #wait-screen, #error-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; }
+        #chat-screen, #wait-screen, #error-screen { display: none; }
         
-        .card { background: #2d2d2d; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); width: 85%; max-width: 400px; }
-        .id-display { font-size: 2.5rem; font-weight: bold; color: #00ff88; margin: 15px 0; letter-spacing: 5px; }
+        .card { background: #1e1e1e; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.7); width: 85%; max-width: 400px; border: 1px solid #333; }
         
-        input { padding: 12px; border-radius: 8px; border: none; width: 85%; margin-bottom: 15px; text-align: center; font-size: 1.1rem; background: #444; color: white; }
-        button { padding: 12px 25px; border-radius: 8px; border: none; background: #007bff; color: white; cursor: pointer; font-weight: bold; transition: 0.3s; }
-        button:active { transform: scale(0.95); }
-        button.success { background: #28a745; }
-        button.danger { background: #dc3545; }
+        input { padding: 12px; border-radius: 12px; border: 1px solid #444; width: 85%; margin-bottom: 12px; text-align: center; font-size: 1.1rem; background: #2a2a2a; color: white; outline: none; }
+        input:focus { border-color: #007bff; }
         
-        #video-container { position: relative; width: 95%; height: 45vh; background: black; border-radius: 15px; overflow: hidden; border: 2px solid #444; }
+        button { padding: 12px 25px; border-radius: 12px; border: none; background: #007bff; color: white; cursor: pointer; font-weight: bold; font-size: 1rem; transition: 0.3s; width: 92%; margin-top: 5px; }
+        button:hover { background: #0056b3; transform: translateY(-2px); }
+        button.skip-btn { background: #444; color: #ccc; margin-top: 8px; }
+        button.skip-btn:hover { background: #555; color: white; }
+
+        #video-container { width: 95%; height: 45vh; background: #000; border-radius: 20px; overflow: hidden; border: 2px solid #333; position: relative; }
         video { width: 100%; height: 100%; object-fit: cover; }
 
-        #chat-box { width: 90%; height: 140px; background: rgba(0,0,0,0.7); border-radius: 10px; margin-top: 10px; display: flex; flex-direction: column; padding: 5px; }
-        #messages { flex-grow: 1; overflow-y: auto; font-size: 0.9rem; padding: 5px; text-align: right; }
-        .msg-input-area { display: flex; gap: 5px; padding: 5px; }
-        .msg-input-area input { flex-grow: 1; margin: 0; }
+        #chat-box { width: 90%; height: 140px; background: rgba(0,0,0,0.8); border-radius: 15px; margin-top: 15px; display: flex; flex-direction: column; padding: 8px; border: 1px solid #333; }
+        #messages { flex-grow: 1; overflow-y: auto; font-size: 0.95rem; padding: 5px; text-align: right; }
+        .msg-input-area { display: flex; gap: 8px; margin-top: 5px; }
+        .msg-input-area input { flex-grow: 1; margin: 0; padding: 10px; font-size: 1rem; }
 
         .controls { margin-top: 15px; display: flex; gap: 20px; }
-        .control-btn { width: 55px; height: 55px; border-radius: 50%; border: none; font-size: 1.4rem; cursor: pointer; background: #444; color: white; }
+        .control-btn { width: 60px; height: 60px; border-radius: 50%; border: none; font-size: 1.5rem; cursor: pointer; background: #333; color: white; transition: 0.2s; }
+        .control-btn:hover { background: #444; }
+        .danger { background: #dc3545 !important; }
     </style>
 </head>
 <body>
 
-    <!-- صفحه اول: ثبت و اتصال -->
+    <!-- صفحه اول: تنظیمات دستی آی‌پی و دکمه Skip برای دوست -->
     <div id="setup-screen">
         <div class="card">
             <h2>اتصال امن بی‌سیم</h2>
-            <p>شناسه شما (ID):</p>
-            <div id="my-id" class="id-display">----</div>
-            <hr style="border: 0.5px solid #444;">
-            <p>ورود با ID دوست:</p>
+            
+            <p style="font-size: 0.9rem; color: #aaa; margin-bottom: 5px;">IP واقعی هات‌اسپات (میزبان):</p>
+            <input type="text" id="server-ip-input" placeholder="مثلاً 192.168.43.1">
+
+            <p style="font-size: 0.9rem; color: #aaa; margin-bottom: 5px;">شناسه دوستت (ID):</p>
             <input type="text" id="peer-id-input" placeholder="مثلاً 4582">
-            <button onclick="attemptConnect()">درخواست اتصال</button>
-            <p id="status-msg" style="font-size: 0.8rem; color: #aaa; margin-top: 10px;"></p>
+
+            <button onclick="startConnection(false)">متصل شو</button>
+            <button class="skip-btn" onclick="startConnection(true)">رد کردن (Skip) / من میزبان هستم</button>
+
+            <p style="font-size: 0.8rem; color: #00ff88; margin-top: 15px;">شناسه شما (ID): <span id="my-id" style="font-weight: bold; font-size: 1.1rem;">----</span></p>
+            <p id="status-msg" style="font-size: 0.8rem; color: #ffaa00; margin-top: 5px;"></p>
         </div>
     </div>
 
-    <!-- صفحه انتظار برای تایید طرف مقابل -->
+    <!-- صفحه خطا -->
+    <div id="error-screen">
+        <div class="card">
+            <h2 style="color: #ff4444;">خطای اتصال!</h2>
+            <p>سرور با این IP پیدا نشد.</p>
+            <p style="font-size: 0.9rem; color: #bbb;">از صحت IP هات‌اسپات و روشن بودن سرور در ترموکس مطمئن شوید.</p>
+            <button onclick="location.reload()" style="width: 100%;">تلاش مجدد</button>
+        </div>
+    </div>
+
+    <!-- صفحه انتظار برای Handshake -->
     <div id="wait-screen">
         <div class="card">
             <h3>در انتظار تایید...</h3>
-            <p>درخواست اتصال به دستگاه مقابل ارسال شد. منتظر پذیرش باشید...</p>
+            <p>درخواست اتصال ارسال شد. منتظر پذیرش طرف مقابل باشید...</p>
         </div>
     </div>
 
-    <!-- صفحه اصلی ارتباط (ویدیو و چت) -->
+    <!-- صفحه اصلی ارتباط -->
     <div id="chat-screen">
         <div id="video-container">
             <video id="localVideo" autoplay muted playsinline></video>
         </div>
-
         <div class="controls">
             <button id="micBtn" class="control-btn">🎤</button>
             <button id="camBtn" class="control-btn">📷</button>
             <button id="endBtn" class="control-btn danger" onclick="location.reload()">❌</button>
         </div>
-
         <div id="chat-box">
             <div id="messages"></div>
             <div class="msg-input-area">
                 <input type="text" id="text-msg" placeholder="پیام متنی...">
-                <button onclick="sendTextMessage()">➤</button>
+                <button onclick="sendTextMessage()" style="padding: 10px 20px; width: auto;">➤</button>
             </div>
         </div>
     </div>
 
     <script>
-        // نکته: IP گوشی میزبان (سرور) را اینجا وارد کن
-        const SERVER_URL = "http://192.168.43.1:3000"; 
-
         let socket;
-        let myId = Math.floor(1000 + Math.random() * 9000).toString(); // تولید ID تصادفی ۴ رقمی
+        let myId = Math.floor(1000 + Math.random() * 9000).toString();
         document.getElementById('my-id').innerText = myId;
-
         let targetPeerId = "";
 
-        // اتصال به سرور Node.js
-        socket = io(SERVER_URL);
-
-        socket.on('connect', () => {
-            console.log("Connected to server");
-            // ثبت ID در سرور
-            socket.emit('register-id', { myId: myId });
-        });
-
-        socket.on('registration-success', () => {
-            console.log("ID Registered successfully!");
-        });
-
-        function attemptConnect() {
+        async function startConnection(isSkipped) {
+            let serverIp = document.getElementById('server-ip-input').value.trim();
             const peerId = document.getElementById('peer-id-input').value.trim();
-            if (!peerId || peerId === myId) {
-                alert("لطفاً یک ID معتبر وارد کنید!");
+            const statusMsg = document.getElementById('status-msg');
+
+            if (isSkipped) {
+                // اگر دوست دکمه Skip را بزند، از هاست لوکالِ خودش استفاده می‌کند
+                serverIp = window.location.hostname || "127.0.0.1";
+                statusMsg.innerText = "حالت Skip فعال شد (اتصال به سرور محلی)...";
+            } else {
+                if (!serverIp) {
+                    alert("لطفاً IP واقعی هات‌اسپات را وارد کنید!");
+                    return;
+                }
+            }
+
+            const serverUrl = `http://${serverIp}:3000`;
+            statusMsg.innerText = `در حال اتصال به (${serverIp})...`;
+
+            try {
+                // تست پینگ سریع سرور
+                await fetch(`${serverUrl}/ping`, { method: 'GET', mode: 'no-cors' });
+            } catch (e) {
+                document.getElementById('setup-screen').style.display = 'none';
+                document.getElementById('error-screen').style.display = 'flex';
                 return;
             }
-            targetPeerId = peerId;
-            socket.emit('request-connect', { to: peerId, from: myId });
-            
-            document.getElementById('setup-screen').style.display = 'none';
-            document.getElementById('wait-screen').style.display = 'flex';
+
+            // برقراری اتصال سوکت
+            socket = io(serverUrl, { transports: ['websocket'] });
+
+            socket.on('connect', () => {
+                socket.emit('register-id', { myId: myId });
+                
+                if (peerId) {
+                    targetPeerId = peerId;
+                    socket.emit('request-connect', { to: targetPeerId, from: myId });
+                    document.getElementById('setup-screen').style.display = 'none';
+                    document.getElementById('wait-screen').style.display = 'flex';
+                } else {
+                    // اگر دوست بود و ID وارد نکرده بود، منتظر تماس می‌ماند
+                    document.getElementById('setup-screen').style.display = 'none';
+                    document.getElementById('wait-screen').style.display = 'flex';
+                    document.getElementById('wait-screen').querySelector('h3').innerText = "آماده دریافت تماس...";
+                    document.getElementById('wait-screen').querySelector('p').innerText = `شناسه شما: ${myId} - منتظر ارتباط طرف مقابل باشید.`;
+                }
+            });
+
+            socket.on('incoming-connection-request', ({ from }) => {
+                if (confirm(`درخواست اتصال از دستگاه ${from} دریافت شد. قبول می‌کنید؟`)) {
+                    targetPeerId = from;
+                    socket.emit('confirm-handshake', { peerId: from });
+                }
+            });
+
+            socket.on('connection-confirmed', () => {
+                document.getElementById('setup-screen').style.display = 'none';
+                document.getElementById('wait-screen').style.display = 'none';
+                document.getElementById('chat-screen').style.display = 'flex';
+                startMedia();
+            });
+
+            socket.on('error-msg', (msg) => {
+                alert(msg);
+                location.reload();
+            });
+
+            socket.on('receive-text', (data) => {
+                appendMessage("دوست: " + data.msg, "#00bfff");
+            });
         }
 
-        // وقتی طرف مقابل درخواست داد (پاپ‌آپ یا تایید)
-        socket.on('incoming-connection-request', ({ from }) => {
-            if (confirm(`دستگاه با شناسه ${from} می‌خواهد متصل شود. قبول می‌کنید؟`)) {
-                targetPeerId = from;
-                socket.emit('confirm-handshake', { peerId: from });
-            }
-        });
-
-        socket.on('peer-found', () => {
-            // در حال انتظار باقی می‌ماند تا طرف مقابل تایید کند
-        });
-
-        // تایید نهایی و باز شدن محیط چت و ویدیو
-        socket.on('connection-confirmed', () => {
-            document.getElementById('setup-screen').style.display = 'none';
-            document.getElementById('wait-screen').style.display = 'none';
-            document.getElementById('chat-screen').style.display = 'flex';
-            startMedia();
-        });
-
-        // چت متنی
         function sendTextMessage() {
             const input = document.getElementById('text-msg');
-            const msg = input.value;
-            if (msg) {
+            const msg = input.value.trim();
+            if (msg && socket && targetPeerId) {
                 socket.emit('send-text', { to: targetPeerId, msg: msg });
                 appendMessage("من: " + msg, "#00ff88");
                 input.value = '';
             }
         }
 
-        socket.on('receive-text', (data) => {
-            appendMessage("دوست: " + data.msg, "#00bfff");
-        });
-
         function appendMessage(txt, color) {
             const msgDiv = document.getElementById('messages');
             const p = document.createElement('p');
             p.innerText = txt;
             p.style.color = color;
-            p.style.margin = "3px 0";
+            p.style.margin = "4px 0";
             msgDiv.appendChild(p);
             msgDiv.scrollTop = msgDiv.scrollHeight;
         }
 
-        // دوربین و میکروفون
         async function startMedia() {
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
                 document.getElementById('localVideo').srcObject = stream;
             } catch (err) {
-                alert("خطا در دسترسی به دوربین یا میکروفون!");
+                console.error("Media Error:", err);
+                alert("دسترسی به دوربین/میکروفون داده نشد!");
             }
         }
     </script>
